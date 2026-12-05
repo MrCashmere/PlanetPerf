@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+
+    <!-- orbit ring -->
+    <group android:rotation="-18" android:pivotX="512" android:pivotY="512">
+        <path
+            android:pathData="M232,512 A280,118 0 1,1 792,512 A280,118 0 1,1 232,512"
+            android:strokeWidth="26"
+            android:strokeColor="#8FE3C0"
+            android:fillColor="#00000000" />
+    </group>
+
+    <!-- planet -->
+    <path
+        android:pathData="M512,292 A220,220 0 1,1 512,732 A220,220 0 1,1 512,292">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="430"
+                android:centerY="420"
+                android:gradientRadius="360">
+                <item android:offset="0" android:color="#B9FFD9" />
+                <item android:offset="0.45" android:color="#5BD6A4" />
+                <item android:offset="1" android:color="#176B5A" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- continents -->
+    <path
+        android:pathData="M420,390 C470,360 535,370 560,410 C590,455 550,490 505,500 C450,512 410,480 420,390 Z"
+        android:fillColor="#2E8B6E"
+        android:fillAlpha="0.72" />
+    <path
+        android:pathData="M540,560 C585,530 645,548 655,592 C665,640 610,670 565,650 C525,632 510,592 540,560 Z"
+        android:fillColor="#2E8B6E"
+        android:fillAlpha="0.58" />
+
+    <!-- highlight -->
+    <path
+        android:pathData="M375,410 A190,190 0 0,1 505,305"
+        android:strokeWidth="20"
+        android:strokeColor="#E7FFF9"
+        android:strokeAlpha="0.55"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+
+    <!-- stars -->
+    <path android:pathData="M760,300 l13,32 32,13 -32,13 -13,32 -13,-32 -32,-13 32,-13 z"
+        android:fillColor="#FFE38A" />
+    <path android:pathData="M785,690 l8,20 20,8 -20,8 -8,20 -8,-20 -20,-8 20,-8 z"
+        android:fillColor="#B9FFEE" />
+    <path android:pathData="M260,720 l6,15 15,6 -15,6 -6,15 -6,-15 -15,-6 15,-6 z"
+        android:fillColor="#FFE38A" />
+</vector>

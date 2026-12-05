@@ -1,0 +1,19 @@
+# Build output
+out/
+build/
+*.apk
+*.idsig
+
+# Signing secrets
+*.keystore
+*.jks
+
+# IDE / local
+.gradle/
+.idea/
+*.iml
+local.properties
+
+# OS
+.DS_Store
+Thumbs.db

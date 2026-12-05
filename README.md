@@ -1,0 +1,154 @@
+# PlanetPerf · 星布谷地帧率工坊 v2.1
+
+《星布谷地》（`com.miHoYo.Planet`）运行时帧率 / 渲染分辨率工具。产品逻辑基于已验证可用的 `planet_120fps v2.3`：在游戏进程内找到 `libunity.so` 基址，直接改 `/proc/<pid>/mem` 里的帧率整数和渲染分辨率指令。
+
+不修改 `playerprefs`，不用 `chattr`。Root 守护进程每秒检查一次，游戏重启后自动重打。
+
+## 已验证
+
+Redmi K90 Pro Max / 游戏 1.0.0 / 屏幕 120 Hz：
+
+| 操作 | 实测 |
+| --- | --- |
+| 60 FPS | **62.5 FPS** |
+| 90 FPS | **92.9 FPS** |
+| 120 FPS | **121.9 FPS** |
+| 144 FPS | 可写入，但当前游戏版本会回落到约 **30 FPS** |
+| 恢复 30 FPS | 内存写回 **30**，守护停止 |
+| 自定义分辨率 2608×1200 | 日志写入成功，画面正常 |
+
+> 144 / 165 / 185 已提供选项，但游戏版本或屏幕可能不支持。应用会在写入前弹出提醒；实际帧率仍以「检测实际帧率」为准。
+
+## 功能
+
+- 帧率：**30 / 60 / 90 / 120 / 144 / 165 / 185**
+  - 60 / 90 / 120 立即写入
+  - 30 恢复游戏默认并停止守护
+  - 144 / 165 / 185 超出屏幕时弹窗提醒，可「确认」「取消」或「不再提醒」
+- 渲染分辨率（进阶）
+  - 开关展开/收起有高度 + 透明度动画
+  - 25%–200% 可拖动滑条，实时显示目标宽高
+  - 1080P / 1.5K / 2K / 4K 固定预设（1920×1080 / 2712×1220 / 2560×1440 / 3840×2160）
+  - 点预设时滑条同步到对应百分比，并显示「滑条 xx%」
+  - 保存分辨率按钮与「应用帧率」相同，为主色填充按钮
+  - 修改后重启游戏生效
+- 应用帧率 / 保存分辨率统一流程
+  - 点击后先弹「确认 / 取消」
+  - 确认后执行
+  - 成功后弹「启动游戏 / 稍后」
+- Root 守护进程
+  - 每秒重打，游戏重启自动恢复
+  - 开机自动恢复（`BOOT_COMPLETED`）
+- 实测帧率：自动切回游戏，读 6 秒 SurfaceFlinger 统计
+- 停止守护 / 恢复 30 帧
+- 隐藏桌面图标：可随时关闭/恢复；隐藏后从模块管理器 / LSPosed 打开
+- Material 3 UI
+  - 大标题、tonal 卡片、分段选择、Material 开关
+  - 28dp 圆角自定义对话框，确认按钮为椭圆形主色按钮
+  - 启动「同意与许可」：完整风险告知，含「确认」「取消」「不再提示」
+  - 确认按钮显示 2 秒倒计时，实际 1.5 秒后启用
+- 深色模式跟随系统
+
+## 产品逻辑
+
+```text
+选择 60/90/120/144/165/185
+        │
+        ▼
+写 /data/adb/PlanetPerf/fps.conf
+        │
+        ├─ 启动/复用 root watchdog（每秒循环）
+        └─ 立即执行一次 --once
+                 │
+                 ▼
+      pidof com.miHoYo.Planet
+                 │
+                 ▼
+   grep libunity.so /proc/<pid>/maps
+   → 取 offset=00000000 的基址
+                 │
+                 ▼
+         base + 0x19a2fd0
+         写入 4 字节小端整数
+```
+
+- 游戏未运行：只保存档位，watchdog 等待游戏启动。
+- 游戏重启：PID 变化，watchdog 重新找基址并重打。
+- 帧率写入不再因当前值不是 30/60/90/120 而拒绝；只要 `libunity.so` 存在就按偏移写入。
+- 渲染分辨率使用原模块的指令补丁；重启游戏时由 watchdog 应用一次。
+
+## 截图
+
+| 主界面 | 渲染分辨率 |
+| --- | --- |
+| ![主界面](docs/screenshot-ui.png) | ![分辨率](docs/screenshot-resolution.png) |
+
+| 保存确认 | 生效后启动游戏 |
+| --- | --- |
+| ![保存确认](docs/screenshot-confirm.png) | ![启动游戏](docs/screenshot-launch.png) |
+
+## 安装
+
+1. 手机需要 **Root**（KernelSU / Magisk / APatch）。
+2. 安装 `out/PlanetPerf-v2.1.apk`。
+3. 首次打开会显示「同意与许可」；确认按钮需等 1.5 秒后启用。
+4. 打开游戏、进入游戏世界；回到 App 选帧率点应用，确认后可在弹窗直接「启动游戏」。
+5. 隐藏桌面图标后，请从模块管理器 / LSPosed 打开本应用。
+
+## 构建
+
+无需 Gradle：
+
+- JDK 25（Android Studio 自带 JBR）
+- Android SDK build-tools 36.1.0
+- `platforms/android-35/android.jar`
+- Windows PowerShell + 7-Zip
+
+```powershell
+cd PlanetPerf
+powershell -ExecutionPolicy Bypass -File .\build.ps1
+```
+
+产物：`out/PlanetPerf-v2.1.apk`。首次构建生成 `planetperf.keystore`（口令 `planetperf`），发布请替换。
+
+## 目录
+
+```
+PlanetPerf/
+├── assets/
+│   ├── watchdog.sh          root 守护 + fps/resolution 补丁
+│   └── xposed_init
+├── src/io/github/shuimoqingzhu/planetperf/
+│   ├── MainActivity.java    Material 3 UI 与交互
+│   ├── PatchEngine.java     status / apply / stop / resolution / FPS 检测
+│   ├── RootShell.java       su -M 脚本执行
+│   ├── MaterialDialog.java  圆角 M3 对话框 + 倒计时按钮
+│   ├── MaterialSwitch.java  M3 开关
+│   ├── Ui.java              M3 tokens 与组件
+│   ├── BootReceiver.java    开机重新启动守护
+│   ├── Prefs.java
+│   └── xposed/PlanetHook.java
+├── res/
+├── build.ps1
+└── docs/
+```
+
+## 关键偏移
+
+- 帧率：`libunity.so + 0x19a2fd0`，4 字节小端整数。
+- 渲染分辨率：`0x15b3d40/0x15b3d94/0xda0874` 三处指令，对应写入 `0x191a160/0x191a1a0/0x191a280`。
+
+游戏更新后偏移可能变化；帧率写入按当前基址继续执行，实际效果请以「检测实际帧率」为准。
+
+## 风险
+
+- 修改游戏进程内存可能违反用户协议、触发反作弊，存在账号受限或封禁风险。
+- 部分机型有云控限制，只有白名单里的游戏才能跑高刷。
+- 144 / 165 / 185 受屏幕和游戏版本限制，可能回落到 30 帧。
+- 隐藏桌面图标后，如果没有模块管理器，只能通过 adb 打开。
+- 本工具按现状提供，不保证所有场景都能跑满目标帧率。
+- 仅供学习研究，风险自负。
+
+## 许可
+
+MIT。产品逻辑参考 `planet_120fps v2.3`（用户提供）；UI 布局参考 DFM-Perf（MIT）。
