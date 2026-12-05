@@ -95,7 +95,47 @@ Redmi K90 Pro Max / 游戏 1.0.0 / 屏幕 120 Hz：
 4. 打开游戏、进入游戏世界；回到 App 选帧率点应用，确认后可在弹窗直接「启动游戏」。
 5. 隐藏桌面图标后，请从模块管理器 / LSPosed 打开本应用。
 
-## 构建
+## 自动构建 / Release
+
+GitHub 本身不会自动编译 APK，需要配置 Actions 工作流。之前没有工作流，且本地 `build.ps1` 写死了 Windows 路径和签名 keystore，所以只能本地打包。
+
+仓库现在包含：
+
+- `.github/workflows/build-apk.yml`
+- `build-ci.sh`（Ubuntu / JDK 21 / build-tools 35.0.0）
+
+触发方式：
+
+- **手动测试**：Actions → Build APK → Run workflow。未配置 secrets 时会用临时 CI key 生成测试 APK，仅上传 artifact。
+- **正式发布**：推送 `v*` tag，自动构建、签名并创建 GitHub Release。
+
+### 配置签名 Secrets
+
+在 GitHub 仓库 `Settings → Secrets and variables → Actions` 添加：
+
+| Secret | 内容 |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | `planetperf.keystore` 的 Base64 |
+| `ANDROID_KEYSTORE_PASSWORD` | keystore 密码 |
+| `ANDROID_KEY_ALIAS` | key alias，默认 `planetperf` |
+| `ANDROID_KEY_PASSWORD` | key 密码 |
+
+PowerShell 生成 Base64：
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("planetperf.keystore")) | Set-Clipboard
+```
+
+### 发布新版本
+
+```bash
+git tag v2.1
+git push origin v2.1
+```
+
+工作流会产出 `PlanetPerf-v2.1.apk` 并挂到 Release。tag 构建强制要求签名 secrets，避免自动发布使用临时 key。
+
+## 本地构建
 
 无需 Gradle：
 
@@ -128,8 +168,11 @@ PlanetPerf/
 │   ├── BootReceiver.java    开机重新启动守护
 │   ├── Prefs.java
 │   └── xposed/PlanetHook.java
+├── .github/workflows/build-apk.yml
 ├── res/
 ├── build.ps1
+├── build-ci.sh
+├── LICENSE
 └── docs/
 ```
 
