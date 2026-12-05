@@ -3,9 +3,11 @@ package io.github.shuimoqingzhu.planetperf;
 import android.animation.ValueAnimator;
 import android.app.Dialog;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
@@ -59,6 +61,9 @@ public class MainActivity extends android.app.Activity {
     private int resPresetH;
     private String resPresetName;
     private TextView[] resPresetChips;
+    private TextView[] themeChips;
+
+    private static boolean licenseShown;
 
     private int selectedFps = 120;
     private boolean busy;
@@ -68,6 +73,19 @@ public class MainActivity extends android.app.Activity {
     private boolean resLoaded;
 
     private final Handler main = new Handler(Looper.getMainLooper());
+
+    @Override
+    protected void attachBaseContext(Context base) {
+        int mode = Prefs.theme(base);
+        if (mode == 0) {
+            super.attachBaseContext(base);
+            return;
+        }
+        Configuration config = new Configuration(base.getResources().getConfiguration());
+        config.uiMode = (config.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
+                | (mode == 2 ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO);
+        super.attachBaseContext(base.createConfigurationContext(config));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -81,7 +99,10 @@ public class MainActivity extends android.app.Activity {
         tvMeasure.setText(lastMeasureLine());
         syncIconSwitch();
         refreshStatus();
-        if (!Prefs.licenseSuppressed(this)) showLicense();
+        if (!Prefs.licenseSuppressed(this) && !licenseShown) {
+            licenseShown = true;
+            showLicense();
+        }
     }
 
     @Override
@@ -104,7 +125,9 @@ public class MainActivity extends android.app.Activity {
         w.setNavigationBarColor(Ui.SURFACE);
         if (Build.VERSION.SDK_INT >= 23) {
             int flags = w.getDecorView().getSystemUiVisibility();
-            flags = Ui.isDark() ? (flags & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR)
+            flags = Ui.isDark()
+                    ? (flags & ~(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                    | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR))
                     : (flags | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
                     | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
             w.getDecorView().setSystemUiVisibility(flags);
@@ -141,6 +164,7 @@ public class MainActivity extends android.app.Activity {
         Ui.add(body, buildFpsCard(), 14, this);
         Ui.add(body, buildActionsCard(), 14, this);
         Ui.add(body, buildResolutionCard(), 14, this);
+        Ui.add(body, buildAppearanceCard(), 14, this);
         Ui.add(body, buildSettingsCard(), 14, this);
         Ui.add(body, buildHowCard(), 14, this);
         Ui.add(body, buildRiskCard(), 14, this);
@@ -370,6 +394,53 @@ public class MainActivity extends android.app.Activity {
         tvMeasure.setPadding(Ui.dp(this, 2), Ui.dp(this, 10), Ui.dp(this, 2), 0);
         card.addView(tvMeasure);
         return card;
+    }
+
+    private View buildAppearanceCard() {
+        LinearLayout card = Ui.card(this);
+        card.addView(Ui.text(this, "外观", 20, Ui.ON_SURFACE, true));
+        TextView sub = Ui.text(this, "选择浅色、深色，或跟随系统。",
+                13, Ui.ON_SURFACE_VARIANT, false);
+        sub.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 12));
+        card.addView(sub);
+
+        String[] labels = {"跟随系统", "浅色", "深色"};
+        themeChips = new TextView[3];
+        LinearLayout row = Ui.row(this);
+        for (int i = 0; i < labels.length; i++) {
+            final int mode = i;
+            TextView chip = Ui.text(this, labels[i], 13, Ui.ON_SURFACE_VARIANT, true);
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(0, Ui.dp(this, 11), 0, Ui.dp(this, 11));
+            chip.setClickable(true);
+            chip.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    if (Prefs.theme(MainActivity.this) == mode) return;
+                    Prefs.setTheme(MainActivity.this, mode);
+                    recreate();
+                }
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.rightMargin = Ui.dp(this, i == labels.length - 1 ? 0 : 6);
+            row.addView(chip, lp);
+            themeChips[i] = chip;
+        }
+        card.addView(row);
+        updateThemeChips();
+        return card;
+    }
+
+    private void updateThemeChips() {
+        if (themeChips == null) return;
+        int mode = Prefs.theme(this);
+        for (int i = 0; i < themeChips.length; i++) {
+            boolean on = i == mode;
+            themeChips[i].setTextColor(on ? Ui.ON_PRIMARY_CONTAINER : Ui.ON_SURFACE_VARIANT);
+            themeChips[i].setBackground(Ui.ripple(this, on
+                    ? Ui.fill(this, Ui.PRIMARY_CONTAINER, 14)
+                    : Ui.stroke(this, Ui.OUTLINE_VARIANT, 14, 1)));
+        }
     }
 
     private View buildSettingsCard() {
@@ -1142,10 +1213,20 @@ public class MainActivity extends android.app.Activity {
 
     private void launchGame() {
         try {
-            Intent intent = getPackageManager().getLaunchIntentForPackage(PatchEngine.PKG);
+            String pkg = PatchEngine.gamePackage(this);
+            Intent intent = getPackageManager().getLaunchIntentForPackage(pkg);
+            if (intent == null) {
+                for (String candidate : PatchEngine.PKGS) {
+                    intent = getPackageManager().getLaunchIntentForPackage(candidate);
+                    if (intent != null) {
+                        pkg = candidate;
+                        break;
+                    }
+                }
+            }
             if (intent == null) {
                 intent = new Intent();
-                intent.setComponent(new ComponentName(PatchEngine.PKG,
+                intent.setComponent(new ComponentName(pkg,
                         "com.mihoyo.combosdk.ComboSDKActivity"));
             }
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

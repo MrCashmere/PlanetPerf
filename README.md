@@ -1,4 +1,4 @@
-# PlanetPerf · 星布谷地帧率工坊 v2.1
+# PlanetPerf · 星布谷地帧率工坊 v2.2
 
 《星布谷地》（`com.miHoYo.Planet`）运行时帧率 / 渲染分辨率工具。产品逻辑基于已验证可用的 `planet_120fps v2.3`：在游戏进程内找到 `libunity.so` 基址，直接改 `/proc/<pid>/mem` 里的帧率整数和渲染分辨率指令。
 
@@ -19,10 +19,13 @@ Redmi K90 Pro Max / 游戏 1.0.0 / 屏幕 120 Hz：
 | 恢复 30 FPS | 内存写回 **30**，守护停止 |
 | 自定义分辨率 2608×1200 | 日志写入成功，画面正常 |
 
+> B服已加入包名支持；如果 B服客户端偏移不同，实际效果仍以「检测实际帧率」为准。
+>
 > 144 / 165 / 185 已提供选项，但游戏版本或屏幕可能不支持。应用会在写入前弹出提醒；实际帧率仍以「检测实际帧率」为准。
 
 ## 功能
 
+- 支持官服 `com.miHoYo.Planet`、B服 `com.miHoYo.Planet.bilibili` / `.bili`
 - 帧率：**30 / 60 / 90 / 120 / 144 / 165 / 185**
   - 60 / 90 / 120 立即写入
   - 30 恢复游戏默认并停止守护
@@ -45,6 +48,9 @@ Redmi K90 Pro Max / 游戏 1.0.0 / 屏幕 120 Hz：
 - 实测帧率：自动切回游戏，读 6 秒 SurfaceFlinger 统计
 - 停止守护 / 恢复 30 帧
 - 隐藏桌面图标：可随时关闭/恢复；隐藏后从模块管理器 / LSPosed 打开
+- 深色 / 浅色 / 跟随系统
+  - 外观设置内可切换，立即重建界面
+  - 状态栏、导航栏图标同步切换
 - Material 3 UI
   - 大标题、tonal 卡片、分段选择、Material 开关
   - 28dp 圆角自定义对话框，确认按钮为椭圆形主色按钮
@@ -97,7 +103,7 @@ Redmi K90 Pro Max / 游戏 1.0.0 / 屏幕 120 Hz：
 ## 安装
 
 1. 手机需要 **Root**（KernelSU / Magisk / APatch）；仅 LSPosed 不够。
-2. 安装 `out/PlanetPerf-v2.1.apk`。
+2. 安装 `out/PlanetPerf-v2.2.apk`。
 3. 首次打开会显示「同意与许可」；确认按钮需等 1.5 秒后启用。
 4. 打开游戏、进入游戏世界；回到 App 选帧率点应用，确认后可在弹窗直接「启动游戏」。
 5. 隐藏桌面图标后，请从模块管理器 / LSPosed 打开本应用。
@@ -136,11 +142,11 @@ PowerShell 生成 Base64：
 ### 发布新版本
 
 ```bash
-git tag v2.1
-git push origin v2.1
+git tag v2.2
+git push origin v2.2
 ```
 
-工作流会产出 `PlanetPerf-v2.1.apk` 并挂到 Release。tag 构建强制要求签名 secrets，避免自动发布使用临时 key。
+工作流会产出 `PlanetPerf-v2.2.apk` 并挂到 Release。tag 构建强制要求签名 secrets，避免自动发布使用临时 key。
 
 ## 本地构建
 
@@ -156,7 +162,7 @@ cd PlanetPerf
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-产物：`out/PlanetPerf-v2.1.apk`。首次构建生成 `planetperf.keystore`（口令 `planetperf`），发布请替换。
+产物：`out/PlanetPerf-v2.2.apk`。首次构建生成 `planetperf.keystore`（口令 `planetperf`），发布请替换。
 
 ## 目录
 

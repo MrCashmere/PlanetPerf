@@ -13,7 +13,11 @@ import java.util.List;
 /** Runtime libunity memory patch engine, based on the working planet_120fps v2.3 logic. */
 final class PatchEngine {
     static final String PKG = "com.miHoYo.Planet";
+    static final String PKG_BILI = "com.miHoYo.Planet.bilibili";
+    static final String PKG_BILI_ALT = "com.miHoYo.Planet.bili";
+    static final String[] PKGS = {PKG, PKG_BILI, PKG_BILI_ALT};
     static final String BASE = "/data/adb/PlanetPerf";
+    private static String lastGamePkg;
     static final int[] FPS = {30, 60, 90, 120, 144, 165, 185};
     static final int OFFSET_FPS = 0x19a2fd0;
 
@@ -30,6 +34,7 @@ final class PatchEngine {
         int resW;
         int resH;
         boolean resOn;
+        String gamePkg = "";
         String raw = "";
         String error = "";
         List<Integer> displayRates = new ArrayList<>();
@@ -59,6 +64,8 @@ final class PatchEngine {
         s.root = r.output.contains("ROOT=0");
         s.watchdog = r.output.contains("WATCHDOG=1");
         s.game = r.output.contains("GAME=1");
+        s.gamePkg = between(r.output, "GAME_PKG=", "\n").trim();
+        if (s.game && !s.gamePkg.isEmpty()) lastGamePkg = s.gamePkg;
         s.target = parseInt(between(r.output, "TARGET=", "\n"), -1);
         s.pid = parseInt(between(r.output, "PID=", "\n"), 0);
         s.fpsValue = parseInt(between(r.output, "FPS_VALUE=", "\n"), -1);
@@ -69,6 +76,23 @@ final class PatchEngine {
         if (!r.error.isEmpty()) s.error = r.error;
         else if (!s.root) s.error = "Root 未授权";
         return s;
+    }
+
+    static String gamePackage(Context c) {
+        if (lastGamePkg != null && installed(c, lastGamePkg)) return lastGamePkg;
+        for (String p : PKGS) {
+            if (installed(c, p)) return p;
+        }
+        return PKG;
+    }
+
+    private static boolean installed(Context c, String pkg) {
+        try {
+            c.getPackageManager().getPackageInfo(pkg, 0);
+            return true;
+        } catch (Exception ignored) {
+            return false;
+        }
     }
 
     static Result apply(Context c, int fps) {

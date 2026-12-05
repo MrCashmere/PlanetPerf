@@ -2,11 +2,19 @@
 # 星布谷地运行时补丁守护进程（由 App 部署到 /data/adb/PlanetPerf）
 trap '' HUP
 BASE=/data/adb/PlanetPerf
-PKG=com.miHoYo.Planet
+PKGS="com.miHoYo.Planet com.miHoYo.Planet.bilibili com.miHoYo.Planet.bili"
 FPS_OFFSET=0x19a2fd0
 LOG="$BASE/watchdog.log"
 
 log() { echo "$(date '+%F %T') $*" >> "$LOG"; }
+
+find_game() {
+    for p in $PKGS; do
+        pid=$(pidof "$p" 2>/dev/null | awk '{print $1}')
+        if [ -n "$pid" ]; then echo "$pid $p"; return 0; fi
+    done
+    return 1
+}
 
 base_of() {
     grep 'libunity.so' "/proc/$1/maps" 2>/dev/null \
@@ -119,13 +127,16 @@ status() {
     echo "RES_W=$RW"
     echo "RES_H=$RH"
     echo "RES_ON=$RE"
-    PP=$(pidof "$PKG" 2>/dev/null | awk '{print $1}')
+    set -- $(find_game)
+    PP=${1:-}
+    GP=${2:-}
     if [ -z "$PP" ]; then
         echo GAME=0
         echo FPS_VALUE=
     else
         echo GAME=1
         echo "PID=$PP"
+        echo "GAME_PKG=$GP"
         echo "FPS_VALUE=$(read_fps_value "$PP")"
     fi
 }
@@ -133,7 +144,8 @@ status() {
 once() {
     FV=${1:-$(cat "$BASE/fps.conf" 2>/dev/null)}
     case "$FV" in 30|60|90|120|144|165|185) ;; *) echo "PATCH=mismatch"; exit 0 ;; esac
-    PP=$(pidof "$PKG" 2>/dev/null | awk '{print $1}')
+    set -- $(find_game)
+    PP=${1:-}
     if [ -z "$PP" ]; then
         echo "PATCH=waiting"
         exit 0
@@ -165,7 +177,8 @@ case "$1" in
 esac
 
 while true; do
-    PP=$(pidof "$PKG" 2>/dev/null | awk '{print $1}')
+    set -- $(find_game)
+    PP=${1:-}
     if [ -n "$PP" ]; then
         FV=$(cat "$BASE/fps.conf" 2>/dev/null)
         case "$FV" in 30|60|90|120|144|165|185) patch_fps "$PP" "$FV" ;; esac

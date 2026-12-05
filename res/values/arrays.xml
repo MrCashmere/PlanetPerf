@@ -2,5 +2,7 @@
 <resources>
     <string-array name="xposed_scope">
         <item>com.miHoYo.Planet</item>
+        <item>com.miHoYo.Planet.bilibili</item>
+        <item>com.miHoYo.Planet.bili</item>
     </string-array>
 </resources>

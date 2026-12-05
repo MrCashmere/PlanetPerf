@@ -11,6 +11,7 @@ final class Prefs {
     static final String UNSUPPORTED_SUPPRESSED = "unsupported_suppressed";
     static final String LICENSE_SUPPRESSED = "license_suppressed";
     static final String LAST_MEASURE = "last_measure";
+    static final String THEME = "theme";
 
     private Prefs() {}
 
@@ -64,5 +65,14 @@ final class Prefs {
 
     static void setLastMeasure(Context c, String s) {
         get(c).edit().putString(LAST_MEASURE, s).apply();
+    }
+
+    /** 0 = follow system, 1 = light, 2 = dark. */
+    static int theme(Context c) {
+        return get(c).getInt(THEME, 0);
+    }
+
+    static void setTheme(Context c, int mode) {
+        get(c).edit().putInt(THEME, mode).apply();
     }
 }
