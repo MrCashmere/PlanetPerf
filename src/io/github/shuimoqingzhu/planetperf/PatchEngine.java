@@ -145,6 +145,20 @@ final class PatchEngine {
         return r;
     }
 
+    static Result clearResolution(Context c) {
+        deploy(c);
+        String script =
+                "BASE=" + BASE + "\n" +
+                "rm -f \"$BASE/res.conf\" \"$BASE/res.applied_pid\"\n" +
+                "echo OK=1\n";
+        RootShell.Result rr = RootShell.run(c, "clear-resolution", script, 20);
+        Result r = new Result();
+        r.ok = rr.ok() && rr.output.contains("OK=1");
+        r.message = r.ok ? "已关闭自定义分辨率，保存的参数已删除"
+                : "关闭失败：" + firstLine(rr.error.isEmpty() ? rr.output : rr.error);
+        return r;
+    }
+
     static RootShell.Result deploy(Context c) {
         File cache = new File(c.getCacheDir(), "watchdog.sh");
         try {

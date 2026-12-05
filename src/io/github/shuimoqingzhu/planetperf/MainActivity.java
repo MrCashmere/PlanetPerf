@@ -326,8 +326,12 @@ public class MainActivity extends android.app.Activity {
         resSwitch.setOnCheckedChangeListener(new MaterialSwitch.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(MaterialSwitch view, boolean checked) {
                 if (syncing) return;
-                setResBodyVisible(checked, true);
-                tvResHint.setText(checked ? "记得点「保存分辨率」，重启游戏生效。" : "自定义分辨率已关闭。");
+                if (checked) {
+                    setResBodyVisible(true, true);
+                    tvResHint.setText("记得点「保存分辨率」，重启游戏生效。");
+                    return;
+                }
+                confirmDisableResolution();
             }
         });
         setResBodyVisible(false, false);
@@ -608,18 +612,18 @@ public class MainActivity extends android.app.Activity {
 
     private void renderStatus(PatchEngine.Status s) {
         if (!s.root) {
-            tvFps.setText("—");
+            tvFps.setText("--");
             tvState.setText("Root 未授权");
             tvDetail.setText("请在 Root 管理器里允许本应用，然后重新打开。");
             return;
         }
         if (s.game && s.fpsValue > 0) tvFps.setText(String.valueOf(s.fpsValue));
-        else tvFps.setText("—");
+        else tvFps.setText("--");
 
         if (s.watchdog && s.game) {
             tvState.setText("守护中");
         } else if (s.watchdog) {
-            tvState.setText("待游戏");
+            tvState.setText("未启动");
         } else if (s.game) {
             tvState.setText("未守护");
         } else {
@@ -836,6 +840,68 @@ public class MainActivity extends android.app.Activity {
                 .build().show();
     }
 
+    private void confirmDisableResolution() {
+        if (busy) {
+            syncing = true;
+            resSwitch.setChecked(true);
+            syncing = false;
+            return;
+        }
+        new MaterialDialog.Builder(this)
+                .title("关闭渲染分辨率")
+                .message("会关闭自定义渲染分辨率，并删除已保存的分辨率参数。\n\n"
+                        + "确定关闭吗？")
+                .negative("取消", new Runnable() {
+                    @Override public void run() {
+                        syncing = true;
+                        resSwitch.setChecked(true);
+                        syncing = false;
+                    }
+                })
+                .positive("确认", new Runnable() {
+                    @Override public void run() { doDisableResolution(); }
+                })
+                .build().show();
+    }
+
+    private void doDisableResolution() {
+        final MaterialDialog progress = progress("正在关闭", "清除渲染分辨率参数…");
+        busy = true;
+        new Thread(new Runnable() {
+            @Override public void run() {
+                final PatchEngine.Result r = PatchEngine.clearResolution(MainActivity.this);
+                main.post(new Runnable() {
+                    @Override public void run() {
+                        busy = false;
+                        progress.dismiss();
+                        if (r.ok) {
+                            resLoaded = true;
+                            resPresetW = 0;
+                            resPresetH = 0;
+                            resPresetName = null;
+                            resScale = 100;
+                            if (resSeek != null) resSeek.setProgress(75);
+                            updateResolutionPreview();
+                            setResBodyVisible(false, true);
+                            refreshStatus();
+                            showLaunchGameDialog("已关闭分辨率",
+                                    "自定义渲染分辨率已关闭，保存的分辨率参数已删除。");
+                        } else {
+                            syncing = true;
+                            resSwitch.setChecked(true);
+                            syncing = false;
+                            new MaterialDialog.Builder(MainActivity.this)
+                                    .title("关闭失败")
+                                    .message(r.message)
+                                    .positive("确认", null)
+                                    .build().show();
+                        }
+                    }
+                });
+            }
+        }, "planetperf-res-off").start();
+    }
+
     private void doSaveResolution(final int w, final int h, final boolean on) {
         final MaterialDialog progress = progress("正在保存", "写入渲染分辨率配置…");
         busy = true;
@@ -1036,11 +1102,12 @@ public class MainActivity extends android.app.Activity {
     }
 
     private String riskText() {
-        return "1. 修改游戏进程内存可能违反用户协议，可能触发反作弊，存在账号受限或封禁风险。\n\n"
+        return "运行要求：本工具必须依赖 Root（KernelSU / Magisk / APatch）；"
+                + "仅安装 LSPosed 无法完成内存写入。\n\n"
+                + "1. 修改游戏进程内存可能违反用户协议，可能触发反作弊，存在账号受限或封禁风险。\n\n"
                 + "2. 本工具只改运行时内存，不改游戏安装包、账号数据或配置文件。\n\n"
-                + "3. 本机屏幕最高 120 Hz；144 / 165 / 185 可能无法真正显示。\n\n"
-                + "4. 部分机型有云控限制，只有白名单里的游戏才能跑高刷。\n\n"
-                + "5. 隐藏桌面图标后，请从模块管理器 / LSPosed 打开本应用。\n\n"
+                + "3. 部分机型有云控限制，只有白名单里的游戏才能跑高刷。\n\n"
+                + "4. 隐藏桌面图标后，请从模块管理器 / LSPosed 打开本应用。\n\n"
                 + "仅供学习研究，风险自负。";
     }
 
