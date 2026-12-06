@@ -7,7 +7,7 @@ SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 BT_VERSION="${BT_VERSION:-35.0.0}"
 BT="$SDK/build-tools/$BT_VERSION"
 AJAR="$SDK/platforms/android-35/android.jar"
-VERSION="${VERSION:-v2.2}"
+VERSION="${VERSION:-v2.3}"
 
 if [[ -z "$SDK" || ! -f "$AJAR" ]]; then
   echo "::error::Android SDK not found. Set ANDROID_HOME and install platforms;android-35."

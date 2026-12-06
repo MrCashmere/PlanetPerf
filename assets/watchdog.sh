@@ -2,7 +2,7 @@
 # 星布谷地运行时补丁守护进程（由 App 部署到 /data/adb/PlanetPerf）
 trap '' HUP
 BASE=/data/adb/PlanetPerf
-PKGS="com.miHoYo.Planet com.miHoYo.Planet.bilibili com.miHoYo.Planet.bili"
+PKGS="com.miHoYo.Planet com.miHoYo.Planet.bilibili com.miHoYo.Planet.bili com.HoYoverse.Planet gg.com.HoYoverse.Planet"
 FPS_OFFSET=0x19a2fd0
 LOG="$BASE/watchdog.log"
 

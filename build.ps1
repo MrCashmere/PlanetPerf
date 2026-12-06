@@ -72,7 +72,7 @@ if (-not (Test-Path $ks)) {
         -storepass planetperf -keypass planetperf -dname "CN=Planet Perf, OU=Mod, O=Open, L=NA, S=NA, C=CN"
     if ($LASTEXITCODE -ne 0) { throw 'keystore generation failed' }
 }
-$final = Join-Path $OUT 'PlanetPerf-v2.2.apk'
+$final = Join-Path $OUT 'PlanetPerf-v2.3.apk'
 & (Join-Path $BT 'apksigner.bat') sign --ks $ks --ks-pass pass:planetperf --key-pass pass:planetperf --out $final $aligned
 if ($LASTEXITCODE -ne 0) { throw 'apksigner failed' }
 & (Join-Path $BT 'apksigner.bat') verify --print-certs $final

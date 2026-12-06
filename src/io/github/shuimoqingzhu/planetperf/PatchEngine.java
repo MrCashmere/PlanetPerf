@@ -15,7 +15,9 @@ final class PatchEngine {
     static final String PKG = "com.miHoYo.Planet";
     static final String PKG_BILI = "com.miHoYo.Planet.bilibili";
     static final String PKG_BILI_ALT = "com.miHoYo.Planet.bili";
-    static final String[] PKGS = {PKG, PKG_BILI, PKG_BILI_ALT};
+    static final String PKG_GLOBAL = "com.HoYoverse.Planet";
+    static final String PKG_GLOBAL_GG = "gg.com.HoYoverse.Planet";
+    static final String[] PKGS = {PKG, PKG_BILI, PKG_BILI_ALT, PKG_GLOBAL, PKG_GLOBAL_GG};
     static final String BASE = "/data/adb/PlanetPerf";
     private static String lastGamePkg;
     static final int[] FPS = {30, 60, 90, 120, 144, 165, 185};
