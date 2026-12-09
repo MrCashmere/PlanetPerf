@@ -88,6 +88,28 @@ final class PatchEngine {
         return PKG;
     }
 
+    static boolean hasActiveConfig(Context c) {
+        String script =
+                "BASE=" + BASE + "\n" +
+                "T=$(cat \"$BASE/fps.conf\" 2>/dev/null)\n" +
+                "case \"$T\" in 60|90|120|144|165|185) echo ACTIVE=1; exit 0 ;; esac\n" +
+                "if [ -f \"$BASE/res.conf\" ]; then\n" +
+                "  { read -r RW; read -r RH; read -r RE; } < \"$BASE/res.conf\" 2>/dev/null\n" +
+                "  [ \"$RE\" = on ] && { echo ACTIVE=1; exit 0; }\n" +
+                "fi\n" +
+                "echo ACTIVE=0\n";
+        RootShell.Result r = RootShell.run(c, "check-active", script, 15);
+        return r.ok() && r.output.contains("ACTIVE=1");
+    }
+
+    private static boolean matchesGameLayer(String layer) {
+        if (layer == null) return false;
+        for (String p : PKGS) {
+            if (layer.contains("SurfaceView[" + p)) return true;
+        }
+        return false;
+    }
+
     private static boolean installed(Context c, String pkg) {
         try {
             c.getPackageManager().getPackageInfo(pkg, 0);
@@ -166,6 +188,9 @@ final class PatchEngine {
                 "echo OK=1\n";
         RootShell.Result rr = RootShell.run(c, "save-resolution", script, 20);
         r.ok = rr.ok() && rr.output.contains("OK=1");
+        if (r.ok && on) {
+            startWatchdog(c);
+        }
         r.message = r.ok ? (on ? "分辨率已保存，重启游戏生效" : "已关闭自定义分辨率")
                 : "保存失败：" + firstLine(rr.error.isEmpty() ? rr.output : rr.error);
         return r;
@@ -302,7 +327,7 @@ final class PatchEngine {
             } else if (s.startsWith("averageFPS = ") && currentLayer != null) {
                 try { average = Double.parseDouble(s.substring("averageFPS = ".length()).trim()); }
                 catch (Exception ignored) {}
-                if (currentLayer.contains("SurfaceView[" + PKG) && totalFrames > bestFrames) {
+                if (matchesGameLayer(currentLayer) && totalFrames > bestFrames) {
                     bestFrames = totalFrames;
                     bestFps = average;
                 }

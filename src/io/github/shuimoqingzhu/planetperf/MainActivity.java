@@ -9,7 +9,6 @@ import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Typeface;
-import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -21,9 +20,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.Button;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
-import android.widget.EditText;
 import android.widget.GridLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -33,7 +29,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 import android.view.animation.DecelerateInterpolator;
 
-import java.util.List;
 import java.util.Locale;
 
 public class MainActivity extends android.app.Activity {
@@ -103,6 +98,16 @@ public class MainActivity extends android.app.Activity {
             licenseShown = true;
             showLicense();
         }
+    }
+
+    private boolean alive() {
+        return !isFinishing() && !isDestroyed();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (resAnimator != null) resAnimator.cancel();
+        super.onDestroy();
     }
 
     @Override
@@ -610,6 +615,13 @@ public class MainActivity extends android.app.Activity {
                     resBody.setAlpha(a.getAnimatedFraction());
                 }
             });
+            resAnimator.addListener(new android.animation.AnimatorListenerAdapter() {
+                @Override public void onAnimationEnd(android.animation.Animator animation) {
+                    lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                    resBody.setLayoutParams(lp);
+                    resBody.setAlpha(1f);
+                }
+            });
             resAnimator.start();
         } else {
             final int start = resBody.getHeight();
@@ -620,7 +632,7 @@ public class MainActivity extends android.app.Activity {
                 @Override public void onAnimationUpdate(ValueAnimator a) {
                     lp.height = (Integer) a.getAnimatedValue();
                     resBody.setLayoutParams(lp);
-                    resBody.setAlpha(a.getAnimatedFraction());
+                    resBody.setAlpha(1f - a.getAnimatedFraction());
                 }
             });
             resAnimator.addListener(new android.animation.AnimatorListenerAdapter() {
@@ -675,7 +687,7 @@ public class MainActivity extends android.app.Activity {
             @Override public void run() {
                 final PatchEngine.Status s = PatchEngine.status(MainActivity.this);
                 main.post(new Runnable() {
-                    @Override public void run() { renderStatus(s); }
+                    @Override public void run() { if (alive()) renderStatus(s); }
                 });
             }
         }, "planetperf-status").start();
@@ -708,7 +720,7 @@ public class MainActivity extends android.app.Activity {
             tvDetail.setText("游戏未运行，目标 " + target + "，启动后自动应用");
         }
 
-        if (!syncedTarget && (s.target == 60 || s.target == 90 || s.target == 120)) {
+        if (!syncedTarget && s.target >= 60) {
             selectedFps = s.target;
             syncedTarget = true;
             Prefs.setFps(this, selectedFps);
@@ -818,6 +830,7 @@ public class MainActivity extends android.app.Activity {
                     @Override public void run() {
                         busy = false;
                         progress.dismiss();
+                        if (!alive()) return;
                         refreshStatus();
                         if (r.ok) {
                             showLaunchGameDialog("已应用", r.message + "\n\n"
@@ -869,6 +882,7 @@ public class MainActivity extends android.app.Activity {
                     @Override public void run() {
                         busy = false;
                         progress.dismiss();
+                        if (!alive()) return;
                         selectedFps = 30;
                         Prefs.setFps(MainActivity.this, 30);
                         updateFpsChips();
@@ -945,6 +959,7 @@ public class MainActivity extends android.app.Activity {
                     @Override public void run() {
                         busy = false;
                         progress.dismiss();
+                        if (!alive()) return;
                         if (r.ok) {
                             resLoaded = true;
                             resPresetW = 0;
@@ -984,6 +999,7 @@ public class MainActivity extends android.app.Activity {
                     @Override public void run() {
                         busy = false;
                         progress.dismiss();
+                        if (!alive()) return;
                         if (r.ok) {
                             resLoaded = true;
                             showLaunchGameDialog("分辨率已保存",
@@ -1031,6 +1047,7 @@ public class MainActivity extends android.app.Activity {
                 final PatchEngine.Measurement m = PatchEngine.readMeasurement(MainActivity.this);
                 main.post(new Runnable() {
                     @Override public void run() {
+                        if (!alive()) return;
                         if (!m.ok) {
                             if ("检测还没完成，请再等几秒后回到本页".equals(m.error)) {
                                 toast(m.error);
