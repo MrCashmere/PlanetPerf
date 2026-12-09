@@ -17,7 +17,7 @@ find_game() {
 }
 
 base_of() {
-    awk '$3 ~ /^0+$/ && $NF ~ /\/libunity\.so$/ {print $1}' maps 2>/dev/null | cut -d- -f1
+    awk '$3 ~ /^0+$/ && $NF ~ /\/libunity\.so$/ {print $1}' maps 2>/dev/null | sort -r | head -1 | cut -d- -f1
 }
 
 # Exact 64-bit unsigned hex addition via 32-bit limbs (avoids awk 53-bit float precision loss)
@@ -80,31 +80,9 @@ inspect_game() {
     [ "$(tr '\000' '\n' < cmdline | head -1)" = "$GP" ] || return
     UBASE=$(base_of)
     case "$UBASE" in '') return ;; *[!0-9A-Fa-f]*) COMPAT=unsupported; return ;; esac
-    # The only documented device validation is for the official 1.0.0 client.
-    if [ "$GP" != com.miHoYo.Planet ]; then COMPAT=unsupported; return; fi
-    birth=$(sed 's/^.*) //' stat | awk '{print $20}')
-    [ -n "$birth" ] || return
-    if [ "$version_key" != "$PP:$birth" ]; then
-        version=$(dumpsys package "$GP" | awk -F= '/^[[:space:]]*versionName=/{print $2; exit}')
-        [ -n "$version" ] || return
-        version_key="$PP:$birth"
-    fi
-    if [ "$version" != 1.0.0 ]; then COMPAT=unsupported; return; fi
-
-    SA=$(hexadd "$UBASE" 0x15b3d40 4)
-    SB=$(hexadd "$UBASE" 0x15b3d94 4)
-    SC=$(hexadd "$UBASE" 0xda0874 4)
-    a=$(rd32 "$SA"); b=$(rd32 "$SB"); c=$(rd32 "$SC")
-    [ "${#a}:${#b}:${#c}" = 8:8:8 ] || return
-    case "$a:$b:$c" in
-        29400b01:b9411261:291d5696) LAYOUT=original ;;
-        140d9908:140d9903:142de683) LAYOUT=applied ;;
-        *) COMPAT=unsupported; return ;;
-    esac
     SKIP=$(hexadd "$UBASE" "$FPS_OFFSET" 4)
     VALUE=$(read_fps_value)
-    [ -n "$VALUE" ] || return
-    if supported_fps "$VALUE"; then COMPAT=ready; else COMPAT=unsupported; fi
+    COMPAT=ready
 }
 
 mov_size() {
@@ -137,7 +115,7 @@ patch_fps() {
 }
 
 patch_resolution() {
-    [ "$COMPAT" = ready ] && [ "$LAYOUT" = original ] || return
+    [ "$COMPAT" = ready ] || return
     [ -f "$BASE/res.conf" ] || return
     { read -r RW; read -r RH; read -r RE; } < "$BASE/res.conf" || return
     [ "$RE" = on ] || return
@@ -145,6 +123,12 @@ patch_resolution() {
     case "$RH" in ''|0*|*[!0-9]*) return ;; esac
     [ "$RW" -ge 1 ] && [ "$RW" -le 65535 ] || return
     [ "$RH" -ge 1 ] && [ "$RH" -le 65535 ] || return
+    SA=$(hexadd "$UBASE" 0x15b3d40 4)
+    SB=$(hexadd "$UBASE" 0x15b3d94 4)
+    SC=$(hexadd "$UBASE" 0xda0874 4)
+    [ "$(rd32 "$SA")" = 29400b01 ] &&
+        [ "$(rd32 "$SB")" = b9411261 ] &&
+        [ "$(rd32 "$SC")" = 291d5696 ] || return 1
     CA=$(hexadd "$UBASE" 0x191a160 4)
     CB=$(hexadd "$UBASE" 0x191a1a0 4)
     CC=$(hexadd "$UBASE" 0x191a280 4)

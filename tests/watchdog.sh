@@ -19,9 +19,6 @@ export PATH="$work/bin:$PATH"
 cat > "$work/bin/pidof" <<'MOCK'
 [ "$1" = "$(cat "$GAME_DIR/package")" ] && echo 42
 MOCK
-cat > "$work/bin/dumpsys" <<'MOCK'
-echo "versionName=$(cat "$GAME_DIR/version")"
-MOCK
 chmod +x "$work/bin/"*
 run() { sh "$base/watchdog.sh" "$@"; }
 expect() {
@@ -33,35 +30,25 @@ client() {
     printf '%s\000' "$1" > "$game/cmdline"
 }
 client com.miHoYo.Planet
-printf '42 (game) S %s 123\n' '0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0' > "$game/stat"
-echo '1000-9000 r-xp 00000000 00:01 123 /example/libunity.so' > "$game/maps"
-echo 1.0.1 > "$game/version"
-expect 60 unsupported
-client com.HoYoverse.Planet
-echo 1.0.0 > "$game/version"
-expect 60 unsupported
-client com.miHoYo.Planet
-touch "$game/mem"
+touch "$game/maps" "$game/mem"
 expect 60 loading
+echo '1000-9000 r-xp 00000000 00:01 123 /example/libunity.so' > "$game/maps"
 
 # Little-endian words from the compatibility signature in the production script.
 word() {
     printf "$2" | dd of="$game/mem" bs=4 seek="$(( (4096 + $1) / 4 ))" conv=notrunc 2>/dev/null
 }
-word 0x15b3d40 '\001\013\100\051'
-word 0x15b3d94 '\141\022\101\271'
-word 0xda0874 '\226\126\035\051'
-word 0x19a2fd0 '\036'
-expect 60 loading
-word 0x19a2fd0 '\177\000\000\000'
-expect 60 unsupported
-word 0x19a2fd0 '\036\000\000\000'
-expect 30 already
-expect 60 ok
+# FPS must work without resolution signatures or a known existing FPS.
+for pkg in com.miHoYo.Planet com.miHoYo.Planet.bili com.miHoYo.Planet.bilibili com.HoYoverse.Planet gg.com.HoYoverse.Planet; do
+    client "$pkg"
+    word 0x19a2fd0 '\177\000\000\000'
+    expect 60 ok
+    expect 60 already
+done
+client com.miHoYo.Planet
+if run --once 77; then echo "Accepted invalid FPS" >&2; exit 1; fi
 expect 60 already
-word 0x15b3d40 '\000\000\000\000'
-expect 90 unsupported
-echo "PASS: unknown version, region, layout and FPS; short reads; verified write and readback"
+echo "PASS: all supported clients, missing library, unknown current FPS, target validation and readback"
 
 if [ -d "/proc/$$" ]; then
     sleep 120 &

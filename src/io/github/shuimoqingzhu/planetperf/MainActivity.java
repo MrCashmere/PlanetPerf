@@ -728,9 +728,9 @@ public class MainActivity extends android.app.Activity {
         }
 
         if ("unsupported".equals(s.compatibility)) {
-            tvDetail.setText("游戏版本或内存布局未经验证，已跳过写入。");
+            tvDetail.setText("无法确定 libunity.so 基址，已跳过写入。");
         } else if ("waiting".equals(s.compatibility)) {
-            tvDetail.setText("等待游戏加载或读取兼容性信息。");
+            tvDetail.setText("等待游戏加载 libunity.so。");
         }
 
         if (!syncedTarget && s.target >= 60) {

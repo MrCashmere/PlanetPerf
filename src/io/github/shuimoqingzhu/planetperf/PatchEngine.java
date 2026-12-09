@@ -166,15 +166,15 @@ final class PatchEngine {
             case "waiting":
                 r.ok = true;
                 r.message = restoring ? prefix + "游戏未运行，下次启动将使用默认设置。"
-                        : "已保存。游戏启动后将检查兼容性。";
+                        : "已保存。游戏加载后将应用所选帧率。";
                 break;
             case "loading":
                 r.ok = !restoring;
                 r.message = prefix + (restoring ? "暂时无法读取游戏，未确认恢复 30 帧。"
-                        : "已保存。守护将等待游戏就绪并重新检查。");
+                        : "已保存。守护将等待游戏加载。");
                 break;
             case "unsupported":
-                r.message = prefix + "游戏版本或内存布局未经验证，已跳过写入。";
+                r.message = prefix + "无法确定 libunity.so 基址，已跳过写入。";
                 break;
             default:
                 r.message = prefix + "未能确认帧率写入结果。";
@@ -212,7 +212,7 @@ final class PatchEngine {
         RootShell.Result start = startWatchdog(c);
         if (!start.ok()) return failure("分辨率已保存，守护启动失败", start);
         r.ok = true;
-        r.message = "分辨率已保存，守护会在游戏启动后检查兼容性。";
+        r.message = "分辨率已保存，守护会在游戏启动后检查渲染指令。";
         return r;
     }
 
