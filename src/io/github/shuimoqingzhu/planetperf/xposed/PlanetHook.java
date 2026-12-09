@@ -6,14 +6,10 @@ import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.XposedHelpers;
 import de.robv.android.xposed.callbacks.XC_LoadPackage;
 
-/**
- * LSPosed diagnostic entry. The frame-rate patch itself is performed by the
- * root app through /proc/<pid>/mem; this hook only leaves a clear log marker
- * so users can confirm that the module is enabled for the game.
- */
 public class PlanetHook implements IXposedHookLoadPackage {
+    static final String OFFICIAL_GAME = "com.miHoYo.Planet";
     private static final String[] PKGS = {
-        "com.miHoYo.Planet",
+        OFFICIAL_GAME,
         "com.miHoYo.Planet.bilibili",
         "com.miHoYo.Planet.bili",
         "com.HoYoverse.Planet",
@@ -31,7 +27,13 @@ public class PlanetHook implements IXposedHookLoadPackage {
 
     @Override
     public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lpparam) {
-        if (lpparam == null || !isTarget(lpparam.packageName)) return;
+        if (lpparam == null) return;
+        if ("com.android.settings".equals(lpparam.packageName)
+                && "com.android.settings".equals(lpparam.processName)) {
+            ColorOsRefreshListHook.install(lpparam.classLoader);
+            return;
+        }
+        if (!isTarget(lpparam.packageName)) return;
         XposedBridge.log(TAG + ": module active in " + lpparam.packageName
                 + " process=" + lpparam.processName
                 + " (frame patch is applied by the root app)");
