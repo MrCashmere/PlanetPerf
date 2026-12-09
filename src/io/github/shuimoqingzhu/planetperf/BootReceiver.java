@@ -14,9 +14,7 @@ public class BootReceiver extends BroadcastReceiver {
         new Thread(new Runnable() {
             @Override public void run() {
                 try {
-                    if (!PatchEngine.hasActiveConfig(app)) return;
-                    PatchEngine.deploy(app);
-                    PatchEngine.startWatchdog(app);
+                    PatchEngine.resumeConfiguredWatchdog(app);
                 } finally {
                     pending.finish();
                 }
